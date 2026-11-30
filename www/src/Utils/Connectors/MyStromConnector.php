@@ -410,7 +410,7 @@ class MyStromConnector
             // try again within 10 seconds
             // wait 10 seconds before continuation
             sleep(10);
-            $this->setOff($device, $recursionDepth++);
+            $this->setOff($device, $recursionDepth + 1);
             return false;
         }
         $r = $this->queryMyStrom($device, 'off');
