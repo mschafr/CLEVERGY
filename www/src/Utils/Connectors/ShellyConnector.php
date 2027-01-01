@@ -257,9 +257,15 @@ class ShellyConnector
                 return;
             case 1:
                 // turn it on
+                if ($this->connectors['shelly'][$deviceId]['type'] == 'toggle') {
+                    return $this->toggle($this->connectors['shelly'][$deviceId]);
+                }
                 return $this->setOn($this->connectors['shelly'][$deviceId]);
             case 0:
                 // turn it off
+                if ($this->connectors['shelly'][$deviceId]['type'] == 'toggle') {
+                    return $this->toggle($this->connectors['shelly'][$deviceId]);
+                }
                 return $this->setOff($this->connectors['shelly'][$deviceId]);
             case 2:
                 // roller open
@@ -335,7 +341,11 @@ class ShellyConnector
         }
 
         // get current status
-        $currentStatus = $this->getStatus($this->connectors['shelly'][$deviceId])['val'];
+        $status = $this->getStatus($this->connectors['shelly'][$deviceId]);
+        if ($this->connectors['shelly'][$deviceId]['type'] == 'toggle' && isset($status['online']) && !$status['online']) {
+            return false;
+        }
+        $currentStatus = $status['val'];
 
         // check if it is a fully loaded battery
         if (!$currentStatus && isset($this->connectors['shelly'][$deviceId]['type']) && $this->connectors['shelly'][$deviceId]['type'] == 'battery') {
@@ -388,6 +398,25 @@ class ShellyConnector
 
     public function getStatus($device)
     {
+        if ($device['type'] == 'toggle') {
+            $power = 0;
+            $meterDevice = $device;
+            foreach ([0, 1] as $port) {
+                $meterDevice['port'] = $port;
+                $powerResp = $this->queryShelly($meterDevice, 'power');
+                if (!empty($powerResp) && isset($powerResp['power']) && is_numeric($powerResp['power'])) {
+                    $power += $powerResp['power'];
+                } else {
+                    $powerResp = $this->queryShelly($meterDevice, 'apower');
+                    if (empty($powerResp) || !isset($powerResp['apower']) || !is_numeric($powerResp['apower'])) {
+                        return $this->createStatus(-1);
+                    }
+                    $power += $powerResp['apower'];
+                }
+            }
+            return $this->createStatus($power > 0 ? 1 : 0, 0, $power);
+        }
+
         $r = $this->queryShelly($device, 'status');
         if (!empty($r) && $device['type'] == 'roller') {
             if (array_key_exists('state', $r) && $r['state'] == 'open') {
@@ -554,6 +583,17 @@ class ShellyConnector
         }
     }
 
+    private function toggle($device)
+    {
+        $r = $this->queryShelly($device, 'toggle');
+        if (!empty($r)) {
+            $status = $this->getStatus($device);
+            $this->storeStatus($device, $status);
+            return true;
+        }
+        return false;
+    }
+
     private function queryShelly($device, $cmd)
     {
         $reqUrl = '';
@@ -580,7 +620,7 @@ class ShellyConnector
                     $reqUrl = 'settings/actions?index=0&name=roller_close_url&enabled=true&urls[]='.$triggerUrl.'/5';
                     break;
             }
-        } elseif ($device['type'] == 'relay' || $device['type'] == 'battery' || $device['type'] == 'carTimer') {
+        } elseif ($device['type'] == 'relay' || $device['type'] == 'battery' || $device['type'] == 'carTimer' || $device['type'] == 'toggle') {
             switch ($cmd) {
                 case 'status':
                     $reqUrl = 'relay/'.$device['port'];
@@ -596,6 +636,9 @@ class ShellyConnector
                     break;
                 case 'off':
                     $reqUrl = 'relay/'.$device['port'].'?turn=off';
+                    break;
+                case 'toggle':
+                    $reqUrl = 'relay/'.$device['port'].'?turn=toggle';
                     break;
             }
         } elseif ($device['type'] == 'door') {
@@ -710,7 +753,7 @@ class ShellyConnector
     {
         if (array_key_exists('shelly', $this->connectors)) {
             foreach ($this->connectors['shelly'] as $deviceConf) {
-                if (array_key_exists('type', $deviceConf) && ($deviceConf['type'] == 'roller') || $deviceConf['type'] == 'relay' || $deviceConf['type'] == 'battery' || $deviceConf['type'] == 'carTimer') {
+                if (array_key_exists('type', $deviceConf) && ($deviceConf['type'] == 'roller' || $deviceConf['type'] == 'relay' || $deviceConf['type'] == 'battery' || $deviceConf['type'] == 'carTimer' || $deviceConf['type'] == 'toggle')) {
                     return true;
                 }
             }

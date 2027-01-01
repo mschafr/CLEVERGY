@@ -193,8 +193,8 @@ parameters:
                 name: Storen Schlafzimmer
                 ip: 10.12.1.71
                 port: 0
-                type: roller # other types are "relay" and "door"
-                priority: 5 # does make sense only for relay type
+                type: roller # other types include "relay", "toggle", "door", "battery", "carTimer" and "button"
+                priority: 5 # applies to switch types, not rollers
                 cloudId: D9867364ed # deviceId of the shelly device in the shelly cloud (refer to the settings in the app)
                 nominalPower: 100
                 minWaitTime: 120 # in minutes
@@ -208,6 +208,11 @@ parameters:
                         'time': '>8:30' # < and > are supported. 24h time format # if there are multiple time conditions to be fulfilled, use 'time1', 'time2' etc.
                     -
                         smartfox: 90 # indicates the power consumption of the device in W. The command will only be executed, if the current net power is negative by at least the value indicated (i.e. the device will be operated using our own energy)
+            -
+                name: Verbraucher mit Toggle
+                ip: 10.12.1.82
+                port: 0 # port to toggle
+                type: toggle # requires power metering on ports 0 and 1: their combined power > 0 W is on, otherwise off
             -
                 name: Medienwiedergabe
                 ip: 10.12.1.81

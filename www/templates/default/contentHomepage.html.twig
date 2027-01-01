@@ -184,7 +184,7 @@
         <div class="columns small-12 medium-8 large-6 small-centered">
             <div id="shelly_container" class="content" style="display:none;">
             <div id="shelly" class="refresh">
-            {% for key, device in currentStat['shelly']|filter(device => device['type'] == "roller" or device['type'] == "relay" or device['type'] == "battery" or device['type'] == "carTimer") %}
+            {% for key, device in currentStat['shelly']|filter(device => device['type'] == "roller" or device['type'] == "relay" or device['type'] == "battery" or device['type'] == "carTimer" or device['type'] == "toggle") %}
             {% if not loop.first %}<br/>{% endif %}
             {% if device['status']['val']|default(100) < 2 %}
                 <a href="javascript:void(0);" class="button hollow tiny" style="border-radius:5px; min-width:120px; max-width:50%; text-align:left;" {% if is_granted('ROLE_OWNER') %}onclick="sendCommand(['shelly', {{ key }}, {{ (device['status']['val'] + 1) % 2 }}]);"{% endif %}><i class="fas fa-power-off" style="color:{% if device['status']['val'] %}green{% else %}red{% endif %}"></i>&nbsp;&nbsp;{{ device['name']}}</a>

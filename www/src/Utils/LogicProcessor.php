@@ -1175,6 +1175,8 @@ class LogicProcessor
                     if ($shelly['type'] == 'button') {
                         $this->shelly->executeCommand($deviceId, $action);
                         return;
+                    } elseif ($shelly['type'] == 'toggle') {
+                        $shelly['status'] = $this->shelly->getStatus($device);
                     } else {
                         $shelly['status'] = $this->shelly->createStatus($action);
                     }
